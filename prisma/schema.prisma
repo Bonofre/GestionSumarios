@@ -1,0 +1,118 @@
+// prisma/schema.prisma
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String   @id @default(cuid())
+  name       String
+  email      String   @unique
+  role       String   // juridica | direccion | administrativo | funcionario
+  estamento  String?  // medico | profesional | tecnico_paramedico | administrativo | auxiliar
+  department String
+  rut        String   @unique
+  password   String
+
+  casesAsFiscal    Case[]        @relation("FiscalCases")
+  casesAsActuario  Case[]        @relation("ActuarioCases")
+  casesAsDirector  Case[]        @relation("DirectorCases")
+  documents        Document[]
+  timelineEvents   TimelineEvent[]
+  caseMembers      CaseMember[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Case {
+  id                String    @id @default(cuid())
+  number            String    @unique
+  institution       String
+  type              String
+  status            String
+  subject           String
+  description       String
+  accused           String
+  accusedRut        String
+  accusedDepartment String
+  daysElapsed       Int       @default(0)
+  maxDays           Int
+  notes             String?
+  openedAt          DateTime?
+  closedAt          DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  fiscal     User?  @relation("FiscalCases", fields: [fiscalId], references: [id])
+  fiscalId   String?
+  actuario   User?  @relation("ActuarioCases", fields: [actuarioId], references: [id])
+  actuarioId String?
+  director   User?  @relation("DirectorCases", fields: [directorId], references: [id])
+  directorId String?
+
+  documents  Document[]
+  timeline   TimelineEvent[]
+  members    CaseMember[]
+}
+
+model Document {
+  id                  String    @id @default(cuid())
+  type                String
+  title               String
+  number              String
+  status              String
+  content             String?
+  fileUrl             String?
+  dueDate             DateTime?
+  respondedAt         DateTime?
+  // Destinatario del documento (para notificaciones, citaciones, solicitudes)
+  recipientName       String?
+  recipientRut        String?
+  recipientDepartment String?
+  recipientType       String?   // imputado | testigo | rrhh | otro
+  createdAt           DateTime  @default(now())
+
+  case        Case   @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  caseId      String
+  createdBy   User   @relation(fields: [createdById], references: [id])
+  createdById String
+
+  timelineEvents TimelineEvent[]
+}
+
+model TimelineEvent {
+  id          String   @id @default(cuid())
+  date        DateTime
+  title       String
+  description String
+  type        String
+  createdAt   DateTime @default(now())
+
+  case       Case      @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  caseId     String
+  actor      User      @relation(fields: [actorId], references: [id])
+  actorId    String
+  document   Document? @relation(fields: [documentId], references: [id])
+  documentId String?
+}
+
+model CaseMember {
+  id         String   @id @default(cuid())
+  role       String
+  status     String
+  assignedAt DateTime @default(now())
+
+  case   Case   @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  caseId String
+  user   User   @relation(fields: [userId], references: [id])
+  userId String
+
+  @@unique([caseId, userId])
+}
