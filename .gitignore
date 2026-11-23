@@ -1,11 +1,4 @@
-# v0 sandbox internal files
-__v0_runtime_loader.js
-__v0_devtools.tsx
-__v0_jsx-dev-runtime.ts
-.snowflake/
-.v0-trash/
 .vercel/
-next.user-config.*
 
 # Environment variables
 .env*.local
@@ -22,7 +15,6 @@ node_modules
 *.pem
 *.key
 *.crt
-.claude/
 # --- Dependencias / builds ---
 node_modules/
 .next/
@@ -39,6 +31,3 @@ venv/
 logs/
 .DS_Store
 .vercel/
-.v0-trash/
-.snowflake/
-__v0_*
