@@ -62,6 +62,3 @@ pnpm dev
 ```
 
 > Todos los datos de ejemplo son ficticios.
-
----
-Desarrollado por **Brayan Onofre Calle** · [Portafolio](https://bonofreproyectos.cl)
