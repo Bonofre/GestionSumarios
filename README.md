@@ -1,34 +1,67 @@
-# DisciplinarIA · Gestión de sumarios administrativos
+# ⚖️ DisciplinarIA · Gestión de sumarios administrativos
 
-Plataforma para llevar los **sumarios e investigaciones sumarias** de una institución pública de principio a fin, con apoyo de **inteligencia artificial** para redactar los documentos.
+![Next.js](https://img.shields.io/badge/Next.js-000000?logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-2D3748?logo=prisma&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Groq](https://img.shields.io/badge/IA-Groq_·_Llama_3.3-F55036)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
-## Objetivo
-Los procesos disciplinarios se suelen llevar en papel y planillas, con plazos que se pierden y documentos repetitivos. Esta app los centraliza, deja trazabilidad de cada paso y acelera la redacción.
+Plataforma para llevar los **sumarios administrativos e investigaciones sumarias** de una institución pública de principio a fin, con **inteligencia artificial para redactar los documentos** del proceso.
 
-## Qué hace
-- **Casos**: creación del sumario, asignación de director, fiscal y actuario.
-- **Línea de tiempo** de cada caso con todos sus eventos.
-- **Documentos**: editor, visor, carga de archivos, acuse de recibo y respuesta del imputado.
-- **Generación de documentos con IA** (Groq, modelo Llama 3.3 70B) a partir de los datos del caso.
-- **Roles**: dirección, fiscal, actuario y funcionario; cada uno ve lo que le corresponde.
-- Panel con resumen, notificaciones y gestión del personal.
+---
 
-## Tecnologías
-- **Next.js** + React + TypeScript
-- **Prisma** + **PostgreSQL**
-- Tailwind CSS + shadcn/ui
-- Groq SDK (IA)
-- Docker Compose
+## 🎯 El problema
 
-> Los datos de ejemplo (`prisma/seed.ts`) son ficticios.
+Un proceso disciplinario en el sector público tiene etapas, plazos y documentos formales: resolución de apertura, citaciones, formulación de cargos, vista fiscal… Normalmente se lleva en papel y planillas, con plazos que se pierden, documentos que se redactan desde cero una y otra vez y poca trazabilidad de quién hizo qué.
 
-## Levantarlo
+**DisciplinarIA centraliza el caso completo**, muestra en qué etapa está cada uno y genera borradores de documentos a partir de los datos ya registrados.
+
+## ✨ Funcionalidades
+
+- **Casos**: creación de sumarios o investigaciones sumarias y asignación de **director, fiscal y actuario**.
+- **Línea de tiempo**: cada cambio de estado, documento y notificación queda registrado con fecha y responsable.
+- **Documentos**: editor y visor integrados, carga de archivos, **acuse de recibo** y **respuesta del imputado**.
+- **Redacción con IA**: genera el borrador de un documento con los datos del caso (Groq, modelo **Llama 3.3 70B**). El fiscal lo revisa y lo ajusta antes de firmarlo.
+- **Roles**: dirección, fiscal, actuario y funcionario; cada uno ve y hace solo lo que le corresponde.
+- **Panel**: resumen de casos, notificaciones y gestión del personal.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    U[👤 Usuario<br/>según su rol] --> UI[Next.js<br/>App Router + React]
+    UI --> API[Route Handlers<br/>/api/cases, /api/documents…]
+    API --> ORM[Prisma ORM]
+    ORM --> DB[(PostgreSQL)]
+    API -->|datos del caso| IA[Groq · Llama 3.3 70B]
+    IA -->|borrador| API
+```
+
+**Modelo de datos:** `User` · `Case` · `CaseMember` (rol de cada persona en el caso) · `TimelineEvent` · `Document`.
+
+## 🧠 Decisiones técnicas
+
+- **La IA redacta, la persona decide**: el modelo entrega un borrador editable y nunca firma ni envía nada por su cuenta.
+- **Trazabilidad primero**: todo cambio genera un evento en la línea de tiempo, porque en un proceso disciplinario hay que poder demostrar cada paso.
+- **Next.js full stack**: frontend y API en un solo proyecto, con tipos compartidos gracias a TypeScript y Prisma.
+
+## 🚀 Levantarlo
+
 ```bash
-cp .env.example .env        # DATABASE_URL, POSTGRES_PASSWORD y la clave de la IA
+cp .env.example .env        # DATABASE_URL, POSTGRES_PASSWORD y la clave de Groq
 docker compose up -d --build
-# o en desarrollo:
+```
+
+**En desarrollo:**
+```bash
 pnpm install
 npx prisma migrate dev
-npx tsx prisma/seed.ts      # usuarios de prueba (contraseña demo1234)
+npx tsx prisma/seed.ts      # carga usuarios y casos de ejemplo (contraseña: demo1234)
 pnpm dev
 ```
+
+> Todos los datos de ejemplo son ficticios.
+
+---
+Desarrollado por **Brayan Onofre Calle** · [Portafolio](https://bonofreproyectos.cl)
