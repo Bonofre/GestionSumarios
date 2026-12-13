@@ -3,7 +3,7 @@ import { writeFile, mkdir } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { findAccessibleCase, getSessionUser, unauthorized } from '@/lib/auth'
-import { ALLOWED_TYPES, MAX_UPLOAD_BYTES, UPLOAD_DIR, fileUrlFor } from '@/lib/uploads'
+import { UPLOAD_DIR, fileUrlFor, validateUpload } from '@/lib/uploads'
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,17 +20,10 @@ export async function POST(req: NextRequest) {
     if (typeof caseId !== 'string' || !(await findAccessibleCase(user, caseId))) {
       return NextResponse.json({ error: 'Caso no encontrado' }, { status: 404 })
     }
-    if (file.size === 0 || file.size > MAX_UPLOAD_BYTES) {
-      return NextResponse.json({ error: 'El archivo debe pesar menos de 10 MB' }, { status: 413 })
-    }
+    const invalid = validateUpload(file.name, file.size)
+    if (invalid) return NextResponse.json({ error: invalid.error }, { status: invalid.status })
 
     const ext = path.extname(file.name).toLowerCase()
-    if (!ALLOWED_TYPES[ext]) {
-      return NextResponse.json(
-        { error: 'Tipo de archivo no permitido (PDF, Word o imagen)' },
-        { status: 415 }
-      )
-    }
 
     const caseDir = path.join(UPLOAD_DIR, caseId)
     await mkdir(caseDir, { recursive: true })

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { findAccessibleCase, forbidden, getSessionUser, unauthorized } from '@/lib/auth'
+import { canAcknowledgeAssignment } from '@/lib/permissions'
 
 export async function POST(
   req: NextRequest,
@@ -15,7 +16,7 @@ export async function POST(
     if (!caso) {
       return NextResponse.json({ error: 'Caso no encontrado' }, { status: 404 })
     }
-    if (caso.fiscalId !== fiscal.id) return forbidden()
+    if (!canAcknowledgeAssignment(fiscal, caso)) return forbidden()
     const fiscalId = fiscal.id
 
     // Actualizar estado del caso

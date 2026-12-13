@@ -6,6 +6,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![Groq](https://img.shields.io/badge/IA-Groq_·_Llama_3.3-F55036)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+[![CI](https://github.com/Bonofre/GestionSumarios/actions/workflows/ci.yml/badge.svg)](https://github.com/Bonofre/GestionSumarios/actions/workflows/ci.yml)
 
 Plataforma para llevar los **sumarios administrativos e investigaciones sumarias** de una institución pública de principio a fin, con **inteligencia artificial para redactar los documentos** del proceso.
 
@@ -63,5 +64,21 @@ npx prisma migrate dev
 npx tsx prisma/seed.ts      # carga usuarios y casos de ejemplo (contraseña: demo1234)
 pnpm dev
 ```
+
+## 🧪 Tests
+
+```bash
+pnpm test        # Vitest
+pnpm typecheck   # TypeScript estricto
+```
+
+Los tests no necesitan base de datos ni clave de IA, porque prueban la lógica pura:
+
+- **Prompt de IA** (`lib/ai-prompt.ts`): el contexto se arma con los datos reales, omite lo que falta sin dejar placeholders, separa las reglas (system) de los datos (user) y traduce el error 429 a un mensaje claro.
+- **Permisos** (`lib/permissions.ts`): quién ve cada caso y quién ejecuta cada paso del flujo.
+- **Sesión** (`lib/session-token.ts`): rechaza tokens alterados, expirados o firmados con otra clave.
+- **Archivos** (`lib/uploads.ts`): tipos y tamaños permitidos, y nombres seguros.
+
+GitHub Actions corre el typecheck y los tests en cada push.
 
 > Todos los datos de ejemplo son ficticios.

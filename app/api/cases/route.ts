@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { canSeeAllCases, forbidden, getSessionUser, unauthorized } from '@/lib/auth'
+import { forbidden, getSessionUser, unauthorized } from '@/lib/auth'
+import { canCreateCase, canSeeAllCases } from '@/lib/permissions'
 
 const CASE_TYPES = ['investigacion_sumaria', 'sumario_administrativo']
-const CAN_CREATE_CASES = ['administrativo', 'juridica']
 
 export async function GET() {
   try {
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()
     if (!user) return unauthorized()
-    if (!CAN_CREATE_CASES.includes(user.role)) return forbidden()
+    if (!canCreateCase(user)) return forbidden()
 
     const body = await req.json()
     const { type, subject, description, accused, accusedRut, accusedDepartment } = body

@@ -98,9 +98,9 @@ export function SidebarNav({ onLogout }: SidebarNavProps) {
       {/* Footer */}
       <div className="px-3 pb-4 flex flex-col gap-1 border-t border-sidebar-border pt-4">
         <div className="px-3 py-2.5 rounded-lg bg-sidebar-accent mb-1">
-          <p className="text-xs font-medium text-sidebar-foreground truncate">{currentUser.name}</p>
+          <p className="text-xs font-medium text-sidebar-foreground truncate">{currentUser?.name}</p>
           <p className="text-[10px] text-sidebar-foreground/50 mt-0.5">
-            {ROLE_LABELS[currentUser.role]}
+            {currentUser ? ROLE_LABELS[currentUser.role] : null}
           </p>
         </div>
         <button

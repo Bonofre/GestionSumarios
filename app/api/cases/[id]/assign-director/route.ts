@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { findAccessibleCase, forbidden, getSessionUser, unauthorized } from '@/lib/auth'
+import { canAssignDirector } from '@/lib/permissions'
 
 export async function POST(
   req: NextRequest,
@@ -9,7 +10,7 @@ export async function POST(
   try {
     const user = await getSessionUser()
     if (!user) return unauthorized()
-    if (user.role !== 'juridica') return forbidden()
+    if (!canAssignDirector(user)) return forbidden()
 
     const { id } = await params
     if (!(await findAccessibleCase(user, id))) {

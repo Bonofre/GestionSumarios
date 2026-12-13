@@ -1,13 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { findAccessibleCase, forbidden, getSessionUser, unauthorized } from '@/lib/auth'
-
-// Estados que se pueden fijar por esta ruta y qué rol puede hacerlo.
-// Las asignaciones de fiscal y actuario tienen rutas propias.
-const STATUS_BY_ROLE: Record<string, string[]> = {
-  direccion: ['asignado_director', 'requiere_modificacion'],
-  juridica: ['ingresado'],
-}
+import { canSetDirector, canSetStatus, canUpdateCase } from '@/lib/permissions'
 
 export async function GET(
   req: NextRequest,
@@ -79,8 +73,8 @@ export async function PUT(
     const user = await getSessionUser()
     if (!user) return unauthorized()
 
-    const allowedStatuses = STATUS_BY_ROLE[user.role]
-    if (!allowedStatuses) return forbidden()
+    // Las asignaciones de fiscal y actuario tienen rutas propias
+    if (!canUpdateCase(user)) return forbidden()
 
     const { id } = await params
     if (!(await findAccessibleCase(user, id))) {
@@ -89,11 +83,8 @@ export async function PUT(
 
     const { status, directorId, notes } = await req.json()
 
-    if (status !== undefined && !allowedStatuses.includes(status)) return forbidden()
-    // Dirección solo puede asignarse a sí misma al autorizar un caso
-    if (directorId !== undefined && (user.role !== 'direccion' || directorId !== user.id)) {
-      return forbidden()
-    }
+    if (status !== undefined && !canSetStatus(user, status)) return forbidden()
+    if (directorId !== undefined && !canSetDirector(user, directorId)) return forbidden()
 
     const updated = await prisma.case.update({
       where: { id },

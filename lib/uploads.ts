@@ -24,4 +24,18 @@ export const ALLOWED_TYPES: Record<string, { mime: string; inline: boolean }> = 
 // Nombre generado por el servidor: <uuid><extensión permitida>
 export const STORED_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-z]+$/
 
+/** Valida nombre y tamaño de un archivo subido. Devuelve null si es válido. */
+export function validateUpload(
+  fileName: string,
+  size: number
+): { status: number; error: string } | null {
+  if (size === 0 || size > MAX_UPLOAD_BYTES) {
+    return { status: 413, error: 'El archivo debe pesar menos de 10 MB' }
+  }
+  if (!ALLOWED_TYPES[path.extname(fileName).toLowerCase()]) {
+    return { status: 415, error: 'Tipo de archivo no permitido (PDF, Word o imagen)' }
+  }
+  return null
+}
+
 export const fileUrlFor = (caseId: string, name: string) => `/api/files/${caseId}/${name}`
