@@ -23,7 +23,7 @@ services:
     environment:
       DATABASE_URL: postgresql://sumaria:${POSTGRES_PASSWORD}@postgres:5432/sumaria_db
       NODE_ENV: production
-      GOOGLE_AI_API_KEY: ${GOOGLE_AI_API_KEY}
+      GROQ_API_KEY: ${GROQ_API_KEY:?Define GROQ_API_KEY en .env}
       AUTH_SECRET: ${AUTH_SECRET:?Define AUTH_SECRET en .env}
     volumes:
       - uploads:/app/storage/uploads
