@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { getSessionUser, unauthorized } from '@/lib/auth'
 
 export async function GET(req: NextRequest) {
   try {
+    if (!(await getSessionUser())) return unauthorized()
+
     const { searchParams } = new URL(req.url)
     const role = searchParams.get('role')
     const estamento = searchParams.get('estamento')

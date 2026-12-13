@@ -420,9 +420,11 @@ export function DocumentEditor({ caso, onClose, editingDocument, initialType }: 
     try {
       const formData = new FormData();
       formData.append("file", selectedFile);
+      formData.append("caseId", caso.id);
       const res = await fetch("/api/upload", { method: "POST", body: formData });
       const json = await res.json();
       if (res.ok) return json.url as string;
+      toast.error(json.error ?? "Error al subir el archivo");
       return undefined;
     } finally {
       setUploading(false);
@@ -432,17 +434,15 @@ export function DocumentEditor({ caso, onClose, editingDocument, initialType }: 
   const handleGenerateWithAI = async () => {
     setGenerating(true);
     try {
-      const { currentUser } = useAppStore.getState();
       const res = await fetch("/api/ai/generate-document", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           docType,
-          caso,
+          caseId: caso.id,
           recipientName: needsRecipient ? recipientName : undefined,
           recipientRut: needsRecipient ? recipientRut : undefined,
           recipientDepartment: needsRecipient ? recipientDepartment : undefined,
-          currentUserName: currentUser?.name,
         }),
       });
       const json = await res.json();
@@ -464,6 +464,10 @@ export function DocumentEditor({ caso, onClose, editingDocument, initialType }: 
     let fileUrl: string | undefined;
     if (mode === "archivo") {
       fileUrl = await uploadFile();
+      if (selectedFile && !fileUrl) {
+        setSaving(false);
+        return;
+      }
     }
     await createDocument(caso.id, {
       type: docType,

@@ -1,18 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { findAccessibleCase, forbidden, getSessionUser, unauthorized } from '@/lib/auth'
 
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await params
-    const { fiscalId } = await req.json()
+    const fiscal = await getSessionUser()
+    if (!fiscal) return unauthorized()
 
-    const fiscal = await prisma.user.findUnique({ where: { id: fiscalId } })
-    if (!fiscal) {
-      return NextResponse.json({ error: 'Fiscal no encontrado' }, { status: 404 })
+    const { id } = await params
+    const caso = await findAccessibleCase(fiscal, id)
+    if (!caso) {
+      return NextResponse.json({ error: 'Caso no encontrado' }, { status: 404 })
     }
+    if (caso.fiscalId !== fiscal.id) return forbidden()
+    const fiscalId = fiscal.id
 
     // Actualizar estado del caso
     await prisma.case.update({

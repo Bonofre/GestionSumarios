@@ -45,11 +45,14 @@ flowchart LR
 - **La IA redacta, la persona decide**: el modelo entrega un borrador editable y nunca firma ni envía nada por su cuenta.
 - **Trazabilidad primero**: todo cambio genera un evento en la línea de tiempo, porque en un proceso disciplinario hay que poder demostrar cada paso.
 - **Next.js full stack**: frontend y API en un solo proyecto, con tipos compartidos gracias a TypeScript y Prisma.
+- **Autorización en el servidor**: el login entrega una cookie `httpOnly` firmada (HMAC-SHA256, 8 h). Cada ruta saca el usuario de la sesión, nunca de la URL ni del body, y comprueba su rol y su participación en el caso. Por ejemplo, solo el director asignado designa fiscal y solo el fiscal designa actuario.
+- **Archivos privados**: los adjuntos se guardan fuera de `public/` y se descargan por `/api/files`, que verifica el acceso al caso. Solo se aceptan PDF, Word e imágenes de hasta 10 MB, con nombre generado por el servidor.
+- **Contexto de IA desde la base de datos**: el prompt se arma con los datos del caso leídos en el servidor, no con lo que envía el navegador.
 
 ## 🚀 Levantarlo
 
 ```bash
-cp .env.example .env        # DATABASE_URL, POSTGRES_PASSWORD y la clave de Groq
+cp .env.example .env        # DATABASE_URL, POSTGRES_PASSWORD, AUTH_SECRET y la clave de Groq
 docker compose up -d --build
 ```
 

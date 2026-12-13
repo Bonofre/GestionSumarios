@@ -1,12 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { findAccessibleCase, forbidden, getSessionUser, unauthorized } from '@/lib/auth'
+
+// Estados que se pueden fijar por esta ruta y qué rol puede hacerlo.
+// Las asignaciones de fiscal y actuario tienen rutas propias.
+const STATUS_BY_ROLE: Record<string, string[]> = {
+  direccion: ['asignado_director', 'requiere_modificacion'],
+  juridica: ['ingresado'],
+}
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getSessionUser()
+    if (!user) return unauthorized()
+
     const { id } = await params
+    if (!(await findAccessibleCase(user, id))) {
+      return NextResponse.json({ error: 'Caso no encontrado' }, { status: 404 })
+    }
+
     const caso = await prisma.case.findUnique({
       where: { id },
       include: {
@@ -61,16 +76,29 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getSessionUser()
+    if (!user) return unauthorized()
+
+    const allowedStatuses = STATUS_BY_ROLE[user.role]
+    if (!allowedStatuses) return forbidden()
+
     const { id } = await params
-    const body = await req.json()
-    const { status, fiscalId, actuarioId, directorId, notes } = body
+    if (!(await findAccessibleCase(user, id))) {
+      return NextResponse.json({ error: 'Caso no encontrado' }, { status: 404 })
+    }
+
+    const { status, directorId, notes } = await req.json()
+
+    if (status !== undefined && !allowedStatuses.includes(status)) return forbidden()
+    // Dirección solo puede asignarse a sí misma al autorizar un caso
+    if (directorId !== undefined && (user.role !== 'direccion' || directorId !== user.id)) {
+      return forbidden()
+    }
 
     const updated = await prisma.case.update({
       where: { id },
       data: {
         ...(status && { status }),
-        ...(fiscalId !== undefined && { fiscalId }),
-        ...(actuarioId !== undefined && { actuarioId }),
         ...(directorId !== undefined && { directorId }),
         ...(notes !== undefined && { notes }),
         updatedAt: new Date(),

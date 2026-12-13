@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LoginPage } from "@/components/login-page";
 import { SidebarNav } from "@/components/sidebar-nav";
 import { DashboardView } from "@/components/dashboard-view";
@@ -12,13 +12,35 @@ import { NewCaseView } from "@/components/new-case-view";
 import { useAppStore } from "@/lib/store";
 
 function AppShell() {
-  const { activeView, fetchCases } = useAppStore();
+  const { activeView, fetchCases, setCurrentUser } = useAppStore();
   const [loggedIn, setLoggedIn] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
 
   const handleLogin = async () => {
     setLoggedIn(true);
     await fetchCases();
   };
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setLoggedIn(false);
+  };
+
+  // Si ya hay una sesión válida (cookie httpOnly), retomarla al recargar
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((res) => (res.ok ? res.json() : null))
+      .then(async (data) => {
+        if (data?.user) {
+          setCurrentUser(data.user);
+          await handleLogin();
+        }
+      })
+      .finally(() => setCheckingSession(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (checkingSession) return null;
 
   if (!loggedIn) {
     return <LoginPage onLogin={handleLogin} />;
@@ -47,7 +69,7 @@ function AppShell() {
 
   return (
     <div className="flex h-screen bg-background overflow-hidden">
-      <SidebarNav onLogout={() => setLoggedIn(false)} />
+      <SidebarNav onLogout={handleLogout} />
       <main className="flex-1 overflow-auto">{renderView()}</main>
     </div>
   );

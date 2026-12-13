@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { findAccessibleCase, forbidden, getSessionUser, unauthorized } from '@/lib/auth'
 
 export async function POST(
   req: NextRequest,
@@ -7,16 +8,23 @@ export async function POST(
 ) {
   try {
     const { id, docId } = await params
-    const { type, actorId } = await req.json()
-    // type: "acuse" | "plazo_vencido"
+    const user = await getSessionUser()
+    if (!user) return unauthorized()
 
-    const actor = await prisma.user.findUnique({ where: { id: actorId } })
-    if (!actor) {
-      return NextResponse.json({ error: 'Usuario no encontrado' }, { status: 404 })
+    const caso = await findAccessibleCase(user, id)
+    if (!caso) {
+      return NextResponse.json({ error: 'Caso no encontrado' }, { status: 404 })
+    }
+    if (caso.fiscalId !== user.id && caso.actuarioId !== user.id) return forbidden()
+    const actorId = user.id
+
+    const { type } = await req.json()
+    if (type !== 'acuse' && type !== 'plazo_vencido') {
+      return NextResponse.json({ error: 'Tipo de respuesta inválido' }, { status: 400 })
     }
 
     const doc = await prisma.document.findUnique({ where: { id: docId } })
-    if (!doc) {
+    if (!doc || doc.caseId !== id) {
       return NextResponse.json({ error: 'Documento no encontrado' }, { status: 404 })
     }
 
@@ -57,8 +65,7 @@ export async function POST(
     }
 
     // En ambos casos avanzar el caso a "en_investigacion" si aún no lo está
-    const caso = await prisma.case.findUnique({ where: { id }, select: { status: true } })
-    if (caso && caso.status !== 'en_investigacion' && caso.status !== 'cerrado') {
+    if (caso.status !== 'en_investigacion' && caso.status !== 'cerrado') {
       await prisma.case.update({
         where: { id },
         data: { status: 'en_investigacion', updatedAt: new Date() },

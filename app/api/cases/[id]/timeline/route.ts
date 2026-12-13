@@ -1,13 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { findAccessibleCase, getSessionUser, unauthorized } from '@/lib/auth'
 
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getSessionUser()
+    if (!user) return unauthorized()
+
     const { id } = await params
-    const { actorId, title, description, type } = await req.json()
+    if (!(await findAccessibleCase(user, id))) {
+      return NextResponse.json({ error: 'Caso no encontrado' }, { status: 404 })
+    }
+
+    const { title, description, type } = await req.json()
+    const actorId = user.id
 
     const event = await prisma.timelineEvent.create({
       data: {

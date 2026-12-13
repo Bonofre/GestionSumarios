@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import Groq from "groq-sdk";
 import { DOC_TYPE_LABELS } from "@/lib/data";
+import { prisma } from "@/lib/prisma";
+import { findAccessibleCase, getSessionUser, unauthorized } from "@/lib/auth";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
@@ -10,8 +12,28 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { docType, caso, recipientName, recipientRut, recipientDepartment, currentUserName } =
-      await req.json();
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+
+    const { docType, caseId, recipientName, recipientRut, recipientDepartment } = await req.json();
+
+    if (!DOC_TYPE_LABELS[docType]) {
+      return NextResponse.json({ error: "Tipo de documento inválido" }, { status: 400 });
+    }
+    if (typeof caseId !== "string" || !(await findAccessibleCase(user, caseId))) {
+      return NextResponse.json({ error: "Caso no encontrado" }, { status: 404 });
+    }
+
+    // El contexto del prompt se arma desde la base de datos, no desde lo que envía el cliente
+    const caso = await prisma.case.findUniqueOrThrow({
+      where: { id: caseId },
+      include: {
+        fiscal: { select: { name: true } },
+        actuario: { select: { name: true } },
+        director: { select: { name: true } },
+      },
+    });
+    const currentUserName = user.name;
 
     const tipoProcesoLabel =
       caso.type === "investigacion_sumaria" ? "Investigación Sumaria" : "Sumario Administrativo";
@@ -22,7 +44,7 @@ export async function POST(req: Request) {
     });
 
     const contextLines = [
-      `TIPO DE DOCUMENTO: ${DOC_TYPE_LABELS[docType] ?? docType}`,
+      `TIPO DE DOCUMENTO: ${DOC_TYPE_LABELS[docType]}`,
       `NÚMERO DE CASO: ${caso.number}`,
       `TIPO DE PROCESO: ${tipoProcesoLabel}`,
       `INSTITUCIÓN: ${caso.institution}`,

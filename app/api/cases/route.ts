@@ -1,24 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { canSeeAllCases, forbidden, getSessionUser, unauthorized } from '@/lib/auth'
 
-export async function GET(req: NextRequest) {
+const CASE_TYPES = ['investigacion_sumaria', 'sumario_administrativo']
+const CAN_CREATE_CASES = ['administrativo', 'juridica']
+
+export async function GET() {
   try {
-    const { searchParams } = new URL(req.url)
-    const userId = searchParams.get('userId')
-    const role = searchParams.get('role')
+    const user = await getSessionUser()
+    if (!user) return unauthorized()
 
-    // Jurídica y Dirección ven todos los casos
-    const canSeeAll = role === 'juridica' || role === 'direccion'
-
+    // Jurídica y Dirección ven todos los casos; el resto, solo donde participa.
+    // El usuario sale de la sesión, nunca de la URL.
     const cases = await prisma.case.findMany({
-      where: canSeeAll
+      where: canSeeAllCases(user)
         ? {}
         : {
             OR: [
-              { directorId: userId ?? undefined },
-              { fiscalId: userId ?? undefined },
-              { actuarioId: userId ?? undefined },
-              { members: { some: { userId: userId ?? undefined } } },
+              { directorId: user.id },
+              { fiscalId: user.id },
+              { actuarioId: user.id },
+              { members: { some: { userId: user.id } } },
             ],
           },
       include: {
@@ -61,16 +63,16 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const user = await getSessionUser()
+    if (!user) return unauthorized()
+    if (!CAN_CREATE_CASES.includes(user.role)) return forbidden()
+
     const body = await req.json()
-    const {
-      type,
-      subject,
-      description,
-      accused,
-      accusedRut,
-      accusedDepartment,
-      createdById,
-    } = body
+    const { type, subject, description, accused, accusedRut, accusedDepartment } = body
+
+    if (!CASE_TYPES.includes(type)) {
+      return NextResponse.json({ error: 'Tipo de proceso inválido' }, { status: 400 })
+    }
 
     // Generar número de caso
     const year = new Date().getFullYear()

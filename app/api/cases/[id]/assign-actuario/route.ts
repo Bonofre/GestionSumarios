@@ -1,13 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { findAccessibleCase, forbidden, getSessionUser, unauthorized } from '@/lib/auth'
 
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getSessionUser()
+    if (!user) return unauthorized()
+
     const { id } = await params
-    const { actuarioId, fiscalId } = await req.json()
+    const caso = await findAccessibleCase(user, id)
+    if (!caso) {
+      return NextResponse.json({ error: 'Caso no encontrado' }, { status: 404 })
+    }
+    if (caso.fiscalId !== user.id) return forbidden()
+
+    const { actuarioId } = await req.json()
 
     // Verificar que el actuario existe
     const actuario = await prisma.user.findUnique({ where: { id: actuarioId } })
@@ -39,7 +49,7 @@ export async function POST(
         title: 'Actuario designado',
         description: `El Fiscal designa a ${actuario.name} como Actuario del caso.`,
         type: 'notification',
-        actorId: fiscalId,
+        actorId: user.id,
       },
     })
 

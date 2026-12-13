@@ -182,11 +182,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     set({ loadingCases: true });
     try {
-      const params = new URLSearchParams({
-        userId: currentUser.id,
-        role: currentUser.role,
-      });
-      const res = await fetch(`/api/cases?${params}`);
+      const res = await fetch("/api/cases");
       const data = await res.json();
       if (res.ok) {
         set({ cases: data.cases });
@@ -236,7 +232,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     await fetch(`/api/cases/${caseId}/assign-fiscal`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fiscalId, actorId: currentUser.id }),
+      body: JSON.stringify({ fiscalId }),
     });
 
     await fetchCases();
@@ -257,7 +253,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        actorId: currentUser.id,
         title: 'Caso rechazado por Dirección',
         description: reason,
         type: 'status_change',
@@ -288,7 +283,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const res = await fetch(`/api/cases/${caseId}/documents`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...data, createdById: currentUser.id }),
+        body: JSON.stringify(data),
       });
       const json = await res.json();
       if (res.ok) {
@@ -310,7 +305,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const res = await fetch('/api/cases', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...data, createdById: currentUser.id }),
+        body: JSON.stringify(data),
       });
       const json = await res.json();
       if (res.ok) {
@@ -331,7 +326,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     await fetch(`/api/cases/${caseId}/documents/${docId}/respuesta-imputado`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type, actorId: currentUser.id }),
+      body: JSON.stringify({ type }),
     });
 
     await fetchCases();
@@ -341,11 +336,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const { currentUser, fetchCases } = get();
     if (!currentUser) return;
 
-    await fetch(`/api/cases/${caseId}/acuse-recibo`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fiscalId: currentUser.id }),
-    });
+    await fetch(`/api/cases/${caseId}/acuse-recibo`, { method: 'POST' });
 
     await fetchCases();
   },
@@ -357,7 +348,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const res = await fetch(`/api/cases/${caseId}/assign-fiscal`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fiscalId, actorId: currentUser.id }),
+      body: JSON.stringify({ fiscalId }),
     });
 
     if (res.ok) {
@@ -372,7 +363,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const res = await fetch(`/api/cases/${caseId}/assign-actuario`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ actuarioId, fiscalId: currentUser.id }),
+      body: JSON.stringify({ actuarioId }),
     });
 
     if (res.ok) {
@@ -387,7 +378,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const res = await fetch(`/api/cases/${caseId}/assign-director`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ directorId, actorId: currentUser.id }),
+      body: JSON.stringify({ directorId }),
     });
 
     if (res.ok) {

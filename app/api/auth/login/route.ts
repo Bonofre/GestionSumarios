@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import bcrypt from 'bcryptjs'
+import { setSessionCookie } from '@/lib/auth'
 
 export async function POST(req: NextRequest) {
   try {
@@ -29,7 +30,9 @@ export async function POST(req: NextRequest) {
     // Retornar usuario sin password
     const { password: _, ...userWithoutPassword } = user
 
-    return NextResponse.json({ user: userWithoutPassword })
+    const res = NextResponse.json({ user: userWithoutPassword })
+    setSessionCookie(res, user.id)
+    return res
   } catch (error) {
     console.error('Login error:', error)
     return NextResponse.json(

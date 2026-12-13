@@ -1,16 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { findAccessibleCase, forbidden, getSessionUser, unauthorized } from '@/lib/auth'
 
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getSessionUser()
+    if (!user) return unauthorized()
+    if (user.role !== 'juridica') return forbidden()
+
     const { id } = await params
-    const { directorId, actorId } = await req.json()
+    if (!(await findAccessibleCase(user, id))) {
+      return NextResponse.json({ error: 'Caso no encontrado' }, { status: 404 })
+    }
+
+    const { directorId } = await req.json()
 
     const director = await prisma.user.findUnique({ where: { id: directorId } })
-    if (!director) {
+    if (!director || director.role !== 'direccion') {
       return NextResponse.json({ error: 'Director no encontrado' }, { status: 404 })
     }
 
@@ -30,7 +39,7 @@ export async function POST(
         title: 'Director asignado',
         description: `Jurídica asigna al Director ${director.name} para el caso.`,
         type: 'notification',
-        actorId,
+        actorId: user.id,
       },
     })
 
